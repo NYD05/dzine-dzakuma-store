@@ -75,6 +75,25 @@ if (row("SELECT id FROM products WHERE (id=1 AND name='Adwoa Dress') OR (id=2 AN
         }
     });
 }
+// Apply the confirmed opening count only once, on untouched Railway inventory.
+if (getenv('RAILWAY_SERVICE_ID') && !row("SELECT name FROM sqlite_master WHERE type='table' AND name='opening_inventory'")) {
+    atomic(function() use ($db) {
+        if (row("SELECT name FROM sqlite_master WHERE type='table' AND name='opening_inventory'")) return;
+        $db->exec('CREATE TABLE opening_inventory(applied INTEGER, units INTEGER)');
+        $units = 0;
+        if (!row('SELECT ref FROM orders LIMIT 1') && !row('SELECT product FROM sizes WHERE stock<>0 LIMIT 1')) {
+            foreach (PHOTOS as $photo=>$name) {
+                $id = $photo+1;
+                if (!row('SELECT id FROM products WHERE id=? AND name=? AND photo=?',[$id,$name,$photo])) continue;
+                foreach ($photo===5 ? ['M'] : SIZES as $size) {
+                    $units += 5 * query('UPDATE sizes SET stock=5 WHERE product=? AND size=?',[$id,$size])->rowCount();
+                }
+            }
+        }
+        query('INSERT INTO opening_inventory VALUES(?,?)',[time(),$units]);
+    });
+}
+
 function check($valid, string $message){
     if (!$valid) throw new DomainException($message);
 }
