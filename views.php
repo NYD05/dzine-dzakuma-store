@@ -36,7 +36,7 @@
 <p>Expressive prints and easy silhouettes, made in Ghana for everyday wear and special occasions.</p>
 <a class="btn gold" href="?p=shop" title="Browse the full collection">Shop the collection &nbsp; ↗</a>
 </div>
-<a class="feature" href="?p=shop" title="Browse clothing"><img src="collection/0.png" alt="Adwoa Mosaic Blazer Dress in gold, plum and green"></a>
+<a class="feature" href="?p=shop" title="Browse clothing"><img src="collection/0.png" alt="Mosaic Blazer Dress in gold, plum and green"></a>
 </section>
 <?php endif ?>
 <?php if ($page==='home' || $page==='shop'):
@@ -147,7 +147,7 @@ if (!$orders): ?><p>No orders yet. <a href="?p=shop" class="under">Explore the c
 <article><div class="line"><b><?= e($o['ref']) ?></b><strong><?= e($o['status']) ?> · <?= money($o['total']) ?></strong></div>
 <p>Updated <?= gmdate('j M Y, H:i',$o['updated']) ?> GMT · <?= e(str_replace('_',' ',$o['channel'])) ?></p>
 <?php foreach(query('SELECT * FROM items WHERE ref=?',[$o['ref']]) as $line): ?>
-<p><?= e($line['name']) ?> · <?= $line['name']==='Kweku Azure Scarf'?'One size':$line['size'] ?> × <?= $line['qty'] ?></p>
+<p><?= e($line['name']) ?> · <?= in_array($line['name'],[PHOTOS[5],'Kweku Azure Scarf'],true)?'One size':$line['size'] ?> × <?= $line['qty'] ?></p>
 <?php endforeach ?>
 <p><?= e($o['address']) ?> · <?= e($o['phone']) ?></p>
 <?php if ($staff && isset(STEPS[$o['status']])): form('advance',['ref'=>$o['ref'],'status'=>$o['status']]);button('Mark as '.STEPS[$o['status']],'Update this order for the customer'); ?></form>

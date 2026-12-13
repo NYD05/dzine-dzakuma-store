@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 const SIZES = ['S','M','L','XL'];
 const STEPS = ['Paid'=>'Packing','Packing'=>'Dispatched','Dispatched'=>'Delivered'];
-const PHOTOS = ['Adwoa Mosaic Blazer Dress', 'Kojo Orbit Shirt', 'Naa Lagoon Trouser Suit', 'Akua Scarlet Blazer', 'Esi Sunset Trouser Suit', 'Kweku Azure Scarf'];
+const PHOTOS = ['Mosaic Blazer Dress', 'Orbit Shirt', 'Lagoon Trouser Suit', 'Scarlet Blazer', 'Sunset Trouser Suit', 'Azure Scarf'];
 require __DIR__.'/config.php';
 umask(0077);
 $db = new PDO('sqlite:'.(getenv('DZINE_DATA_DIR') ?: __DIR__).'/merchant.sqlite', null, null, [
@@ -43,12 +43,12 @@ if (!row("SELECT name FROM sqlite_master WHERE name='users'")) {
         CREATE INDEX owner ON orders(customer,created);
         CREATE INDEX contents ON items(ref);");
         $seed = [
-            ['Adwoa Mosaic Blazer Dress', 'Gold, plum and green prints meet a checkerboard lapel. Wear this belted mini dress on its own or layer it over a crisp white shirt.', 'Women', 680],
-            ['Kojo Orbit Shirt', 'Concentric circles and angular gold lines frame a black button placket. Short sleeves finish with a narrow black cuff.', 'Men', 360],
-            ['Naa Lagoon Trouser Suit', 'Turquoise bands run through the black and white print of this open blazer and matching wide-leg trousers. The black top is styled separately.', 'Women', 890],
-            ['Akua Scarlet Blazer', 'A single-button jacket with a shaped waist, curved hem and gold detailing on a scarlet ground. Pair it with white trousers or dark denim.', 'Women', 520],
-            ['Esi Sunset Trouser Suit', 'A longline blazer and matching wide-leg trousers in amber, rust and deep blue. The open front leaves room for a simple camisole.', 'Women', 840],
-            ['Kweku Azure Scarf', 'Electric blue florals cross fine gold lines on a black ground. Drape the scarf over a plain shirt to show the full print. Scarf only.', 'Men', 145]
+            ['Mosaic Blazer Dress', 'Gold, plum and green prints meet a checkerboard lapel. Wear this belted mini dress on its own or layer it over a crisp white shirt.', 'Women', 680],
+            ['Orbit Shirt', 'Concentric circles and angular gold lines frame a black button placket. Short sleeves finish with a narrow black cuff.', 'Men', 360],
+            ['Lagoon Trouser Suit', 'Turquoise bands run through the black and white print of this open blazer and matching wide-leg trousers. The black top is styled separately.', 'Women', 890],
+            ['Scarlet Blazer', 'A single-button jacket with a shaped waist, curved hem and gold detailing on a scarlet ground. Pair it with white trousers or dark denim.', 'Women', 520],
+            ['Sunset Trouser Suit', 'A longline blazer and matching wide-leg trousers in amber, rust and deep blue. The open front leaves room for a simple camisole.', 'Women', 840],
+            ['Azure Scarf', 'Electric blue florals cross fine gold lines on a black ground. Drape the scarf over a plain shirt to show the full print. Scarf only.', 'Men', 145]
         ];
         foreach($seed as $i=>[$name,$desc,$category,$price]){
             query('INSERT INTO products VALUES(?,?,?,?,?,?,?)',[$i+1,$name,$desc,$price*100,$category,$i,(int)(getenv('RAILWAY_SERVICE_ID') !== false)]);
@@ -62,17 +62,28 @@ if (row("SELECT id FROM products WHERE (id=1 AND name='Adwoa Dress') OR (id=2 AN
     atomic(function(){
         $oldNames = ['Adwoa Dress', 'Kofi Shirt', 'Esi Wrap Dress', 'Kwesi Kaftan', 'Ama Batik Set', 'Kojo Shirt'];
         $seed = [
-            ['Adwoa Mosaic Blazer Dress', 'Gold, plum and green prints meet a checkerboard lapel. Wear this belted mini dress on its own or layer it over a crisp white shirt.', 'Women', 680],
-            ['Kojo Orbit Shirt', 'Concentric circles and angular gold lines frame a black button placket. Short sleeves finish with a narrow black cuff.', 'Men', 360],
-            ['Naa Lagoon Trouser Suit', 'Turquoise bands run through the black and white print of this open blazer and matching wide-leg trousers. The black top is styled separately.', 'Women', 890],
-            ['Akua Scarlet Blazer', 'A single-button jacket with a shaped waist, curved hem and gold detailing on a scarlet ground. Pair it with white trousers or dark denim.', 'Women', 520],
-            ['Esi Sunset Trouser Suit', 'A longline blazer and matching wide-leg trousers in amber, rust and deep blue. The open front leaves room for a simple camisole.', 'Women', 840],
-            ['Kweku Azure Scarf', 'Electric blue florals cross fine gold lines on a black ground. Drape the scarf over a plain shirt to show the full print. Scarf only.', 'Men', 145]
+            ['Mosaic Blazer Dress', 'Gold, plum and green prints meet a checkerboard lapel. Wear this belted mini dress on its own or layer it over a crisp white shirt.', 'Women', 680],
+            ['Orbit Shirt', 'Concentric circles and angular gold lines frame a black button placket. Short sleeves finish with a narrow black cuff.', 'Men', 360],
+            ['Lagoon Trouser Suit', 'Turquoise bands run through the black and white print of this open blazer and matching wide-leg trousers. The black top is styled separately.', 'Women', 890],
+            ['Scarlet Blazer', 'A single-button jacket with a shaped waist, curved hem and gold detailing on a scarlet ground. Pair it with white trousers or dark denim.', 'Women', 520],
+            ['Sunset Trouser Suit', 'A longline blazer and matching wide-leg trousers in amber, rust and deep blue. The open front leaves room for a simple camisole.', 'Women', 840],
+            ['Azure Scarf', 'Electric blue florals cross fine gold lines on a black ground. Drape the scarf over a plain shirt to show the full print. Scarf only.', 'Men', 145]
         ];
         foreach ($seed as $i=>[$name,$description,$category,$price]) {
             query('UPDATE products SET name=?,description=?,price=?,category=?,photo=? WHERE id=? AND name=?',
                 [$name,$description,$price*100,$category,$i,$i+1,$oldNames[$i]]);
         }
+    });
+}
+// Rename the six original products without changing order records or staff edits.
+if (!row("SELECT name FROM sqlite_master WHERE name='catalogue_names_v2'")) {
+    atomic(function() use ($db) {
+        if (row("SELECT name FROM sqlite_master WHERE name='catalogue_names_v2'")) return;
+        foreach (['Adwoa','Kojo','Naa','Akua','Esi','Kweku'] as $i=>$prefix) {
+            $name = PHOTOS[$i];
+            query('UPDATE products SET name=? WHERE id=? AND name=?', [$name,$i+1,$prefix.' '.$name]);
+        }
+        $db->exec('CREATE TABLE catalogue_names_v2 AS SELECT CURRENT_TIMESTAMP AS applied');
     });
 }
 // Apply the confirmed opening count only once, on untouched Railway inventory.
