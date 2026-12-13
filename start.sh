@@ -6,9 +6,15 @@ if [ "${RAILWAY_VOLUME_MOUNT_PATH:-}" != /data ] || [ ! -d /data ]; then
     echo "Attach a persistent Railway volume at /data before starting." >&2
     exit 1
 fi
+# mod_php requires prefork. Enable exactly one Apache process manager.
+for module in event worker; do
+    rm -f "/etc/apache2/mods-enabled/mpm_$module.load" "/etc/apache2/mods-enabled/mpm_$module.conf"
+done
+a2enmod mpm_prefork
 chown www-data:www-data /data
 chmod 700 /data
 sed -i "s/^Listen 80$/Listen $port/" /etc/apache2/ports.conf
 sed -i "s/\*:80>/*:$port>/" /etc/apache2/sites-available/000-default.conf
 echo 'Options -Indexes' > /etc/apache2/conf-enabled/dzine.conf
+apache2ctl configtest
 exec apache2-foreground
