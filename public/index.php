@@ -11,7 +11,7 @@ require dirname(__DIR__).'/actions.php';
 if (($_GET['p']??'')==='webhook'){
     $body = file_get_contents('php://input', false, null, 0, 1048577);
     if (!$key || $_SERVER['REQUEST_METHOD']!=='POST' || strlen($body)>1048576 ||
-        !signedPayment($body, $_SERVER['HTTP_PAYSTACK_SIGNATURE']??'', $signer)) {
+        !verifyPaystackWebhook($body, $_SERVER, $key, $signer)) {
         http_response_code(403);
         exit;
     }

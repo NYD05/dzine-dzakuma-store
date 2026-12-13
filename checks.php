@@ -28,6 +28,14 @@ $payload='{}';
 $sig='t='.$t.',v1=whk_dummy:'.hash_hmac('sha512',$t.'.'.$payload,$secret);
 expect(signedPayment($payload,$sig,$secret),'signature');
 expect(!signedPayment('changed',$sig,$secret) && !signedPayment($payload,'',$secret),'unsigned and tampered body');
+$headers = ['HTTP_X_PAYSTACK_SIGNATURE'=>hash_hmac('sha512',$payload,$token)];
+expect(liveConfiguration($url,$token,'') && !liveConfiguration($url,$token,'invalid'),'optional signer configuration');
+expect(verifyPaystackWebhook($payload,$headers,$token,''),'live key signature');
+expect(!verifyPaystackWebhook('changed',$headers,$token,'') &&
+    !verifyPaystackWebhook($payload,[],$token,'') &&
+    !verifyPaystackWebhook($payload,$headers,'wrong',''),'reject tampering, missing signature and wrong key');
+expect(!verifyPaystackWebhook($payload,$headers,$token,$secret),'no downgrade');
+expect(verifyPaystackWebhook($payload,['HTTP_PAYSTACK_SIGNATURE'=>$sig],$token,$secret),'timestamped webhook');
 query("INSERT INTO users VALUES(1,'Test','test@example.org','x',0)");
 foreach(['mobile_money','card'] as $channel){
     $ref='DZ-'.bin2hex(random_bytes(10));
