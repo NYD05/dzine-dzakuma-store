@@ -41,13 +41,8 @@ function newPasswordFields(){
 <h2>Activate Studio</h2><p>Sign in with the invited account and enter your private invitation. You will also need your authenticator app.</p>
 <?php form('claim');input('Current password','current','password','','autocomplete="current-password"');input('Private invitation','invite','password','','autocomplete="off"');button('Continue','Verify the invitation and continue to Authenticator'); ?>
 </form>
-<?php elseif ($page==='audit'): ?>
-<a href="?p=studio" class="under">Back to Studio</a><h2>Activity log</h2>
-<?php foreach(query('SELECT * FROM activity ORDER BY rowid DESC LIMIT 100') as $entry): ?>
-<article><b><?= e($entry['action']) ?></b><p><?= e($entry['detail']) ?></p>
-<small><?= gmdate('Y-m-d H:i',$entry['stamp']) ?> UTC · User <?= (int)$entry['actor'] ?> · <?= e($entry['address']) ?></small></article>
-<?php endforeach ?>
 <?php else: ?>
+<?php if ($user['admin']): ?><a href="?p=studio" class="under">Back to Studio</a><?php endif ?>
 <h2>Account security</h2>
 <?php if (!$user['secret']): ?>
 <p>Link an authenticator app for two-step sign-in and password recovery. Keep a secure backup of your setup key.</p>

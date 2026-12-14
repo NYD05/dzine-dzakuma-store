@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="assets/store.css">
 <script nonce="<?= e($nonce) ?>" src="assets/store.js" defer></script>
 <link rel="stylesheet" href="collection/looks.css">
+<?php if (in_array($page,['studio','edit','audit'],true)): ?><link rel="stylesheet" href="assets/studio.css"><?php endif ?>
+
 </head>
 <body>
 <header>
@@ -100,7 +102,8 @@ $available=$available||$stock; ?>
 <?php if ($available): input('Quantity','quantity','number',1,'min="1" max="10"'); button('Add to bag','Add this size and review your bag'); else: ?>Sold out<?php endif ?>
 </form><p class="fine">Check the size and quantity before adding to your bag.</p>
 </div></section>
-<?php elseif (in_array($page,['security','claim','audit','factor','recover'],true)): require __DIR__.'/account.php'; ?>
+<?php elseif (in_array($page,['studio','edit','audit'],true)): require __DIR__.'/studio.php'; ?>
+<?php elseif (in_array($page,['security','claim','factor','recover'],true)): require __DIR__.'/account.php'; ?>
 <?php elseif ($page==='login'||$page==='register'): $new=$page==='register'; ?>
 <section class="narrow">
 <small><strong>Dzine Dzakuma Ltd</strong></small><h2><?= $new?'Create account':'Sign in' ?></h2>
@@ -144,19 +147,11 @@ selectBox('Payment method','channel',['mobile_money'=>'Mobile money','card'=>'De
 <?php else: ?><p role="alert" class="fine">Paystack is unavailable. No order has been placed.</p><?php endif ?>
 </form>
 <?php endif ?></div></div><?php endif ?></section>
-<?php elseif ($page==='studio'||$page==='orders'): $staff=$page==='studio'; ?>
-<section class="wrap"><div class="line"><h2><?= $staff?'Store studio':'My orders' ?></h2>
+<?php elseif ($page==='orders'): ?>
+<section class="wrap"><div class="line"><h2>My orders</h2>
 <?php form('logout');button('Sign out','End your session and empty the bag','link'); ?></form></div>
-<p><a class="under" href="?p=security">Account security</a><?php if ($staff): ?> · <a class="under" href="?p=audit">Activity log</a><?php endif ?></p>
-<?php if ($staff): ?>
-<a href="?p=edit" class="btn" title="Create a new clothing listing">Add product</a>
-<?php foreach(query('SELECT * FROM products') as $p): ?>
-<article class="line"><b><?= e($p['name']) ?> <?= $p['active']?'':'(hidden)' ?></b>
-<span><?php foreach(query('SELECT * FROM sizes WHERE product=?',[$p['id']]) as $s) echo e($s['size']).' · '.$s['stock'].' &nbsp; '; ?></span>
-<a class="under" title="Update details, visibility or stock" href="?p=edit&amp;id=<?= $p['id'] ?>">Edit</a></article>
-<?php endforeach ?><h2>All orders</h2>
-<?php endif;
-$orders=query('SELECT * FROM orders '.($staff?'':'WHERE customer=?').' ORDER BY created DESC',$staff?[]:[$user['id']])->fetchAll();
+<p><a class="under" href="?p=security">Account security</a></p>
+<?php $orders=query('SELECT * FROM orders WHERE customer=? ORDER BY created DESC',[$user['id']])->fetchAll();
 if (!$orders): ?><p>No orders yet. <a href="?p=shop" class="under">Explore the collection</a></p><?php endif ?>
 <?php foreach($orders as $o): ?>
 <article><div class="line"><b><?= e($o['ref']) ?></b><strong><?= e($o['status']) ?> · <?= money($o['total']) ?></strong></div>
@@ -165,38 +160,12 @@ if (!$orders): ?><p>No orders yet. <a href="?p=shop" class="under">Explore the c
 <p><?= e($line['name']) ?> · <?= in_array($line['name'],[PHOTOS[5],'Kweku Azure Scarf'],true)?'One size':$line['size'] ?> × <?= $line['qty'] ?></p>
 <?php endforeach ?>
 <p><?= e($o['address']) ?> · <?= e($o['phone']) ?></p>
-<?php if ($staff && isset(STEPS[$o['status']])): form('advance',['ref'=>$o['ref'],'status'=>$o['status']]);button('Mark as '.STEPS[$o['status']],'Update this order for the customer'); ?></form>
-<?php elseif ($o['status']==='Pending' && $o['channel']!=='practice'): ?>
+<?php if ($o['status']==='Pending' && $o['channel']!=='practice'): ?>
 <?php if ($o['link']): ?><a href="<?= e($o['link']) ?>" class="under">Resume payment</a><?php endif ?>
-<?php if (!$staff): form('verify',['ref'=>$o['ref']]);button('Check payment','Verify payment with Paystack'); ?></form><?php endif ?>
+<?php form('verify',['ref'=>$o['ref']]);button('Check payment','Verify payment with Paystack'); ?></form>
 <?php elseif ($o['status']==='Review'): ?><p>Late payment received. Please contact the store before placing another order.</p>
 <?php endif ?></article>
 <?php endforeach ?></section>
-<?php elseif ($page==='edit'):
-$p=row('SELECT * FROM products WHERE id=?',[$id])?:[];
-?>
-<section class="narrow"><a class="under" href="?p=studio">← Studio</a><h2><?= $id?'Edit piece':'New piece' ?></h2>
-<details><summary title="Add a photo before filling out product details">Upload a product photo</summary>
-<p class="fine">Upload first. This reloads the editor and selects your new photo.</p>
-<?php form('upload',['id'=>$id]);input('Photo label','label','text','','maxlength="65"');
-input('JPG, PNG or WebP · up to 5 MB','picture','file','','accept="image/jpeg,image/png,image/webp"');
-button('Upload photo','Check and convert your photo, then reload the editor'); ?></form></details>
-<?php $selected=filter_var($_GET['photo']??($p['photo']??0),FILTER_VALIDATE_INT);
-if (!isset(photoOptions()[$selected])) $selected=0; ?>
-<img class="preview" src="<?= photoPath($selected) ?>" alt="Selected product photo">
-<?php form('save',['id'=>$id]);
-input('Product name','name','text',$p['name']??'','maxlength="75"');
-input('Description','description','text',$p['description']??'','maxlength="450" minlength="8"');
-input('Price (GHS)','price','number',isset($p['price'])?$p['price']/100:'','min="0.01" step="0.01"');
-selectBox('Category','category',['Women'=>'Women','Men'=>'Men'],$p['category']??'');
-selectBox('Photo','photo',photoOptions(),$selected);
-selectBox('Visibility','active',[1=>'Published',0=>'Hidden'],$p['active']??1);
-foreach(SIZES as $size){
-    $stock=row('SELECT stock FROM sizes WHERE product=? AND size=?',[$id,$size])['stock']??0;
-    if ($id) hidden('old'.$size,$stock);
-    input('Available units · '.(($p['photo']??null)==5 && $size==='M'?'One size (M)':$size),$size,'number',$stock,'min="0" max="9999"');
-}
-button('Save piece','Save the listing and stock for each size'); ?></form></section>
 <?php elseif ($page==='story'): ?>
 <section class="narrow"><small>Adjringanor, East Legon</small><h2>Our story</h2>
 <p><strong>Dzine Dzakuma Ltd</strong> sells clothing made in Ghana. Our online collection brings the colours, prints and silhouettes of the business together in one place.</p>

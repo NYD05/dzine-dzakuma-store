@@ -40,7 +40,7 @@ function saveProduct(){
             }
         }
     });
-    go('studio','Product saved.');
+    go('studio&tab=products','Product saved.');
 }
 function handle($user){
     check(is_string($_POST['csrf']??null) && hash_equals($_SESSION['csrf'],$_POST['csrf']),'Session expired. Refresh the page.');
@@ -109,11 +109,18 @@ function handle($user){
         go('edit&id='.number('id',0).'&photo='.$photo,'Photo uploaded. Save the piece to publish it.');
     }
     if ($action==='save') saveProduct();
+    if ($action==='visibility') {
+        $id=number('id');
+        $active=(int)choice('active',['0','1']);
+        check(query('UPDATE products SET active=? WHERE id=?',[$active,$id])->rowCount(),'Unknown product.');
+        audit('Visibility changed','Product '.$id.($active?' published':' hidden'));
+        go('studio&tab=products',$active?'Product published.':'Product hidden from the shop.');
+    }
     if ($action==='advance'){
         $from = choice('status',array_keys(STEPS));
         check(query('UPDATE orders SET status=?,updated=? WHERE ref=? AND status=?',[STEPS[$from],time(),field('ref'),$from])->rowCount(),'Order changed or unpaid.');
         audit('Order updated',field('ref').' to '.STEPS[$from]);
-        go('studio','Order updated.');
+        go('studio&tab=orders','Order updated.');
     }
     throw new DomainException('Unknown request.');
 }
