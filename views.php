@@ -1,11 +1,23 @@
-<!doctype html>
+<?php
+/*
+ * AI Contribution: 35%
+ * Independent Contribution: 65%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Built responsive catalogue, cart and checkout pages
+ * Independently developed:
+ * - I reused page layouts and form structures from my lab assignments, and built button hints and photo selection.
+ *
+ */
+?><!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dzine Dzakuma Ltd • Made in Ghana</title>
 <link rel="stylesheet" href="assets/store.css">
-<script src="assets/store.js" defer></script>
+<script nonce="<?= e($nonce) ?>" src="assets/store.js" defer></script>
 <link rel="stylesheet" href="collection/looks.css">
 </head>
 <body>
@@ -42,7 +54,7 @@
 <?php if ($page==='home' || $page==='shop'):
 $category = in_array($_GET['category']??'',['Women','Men'],true)?$_GET['category']:'';
 $search = is_string($_GET['q']??null)?substr(trim($_GET['q']),0,60):'';
-$products = query("SELECT * FROM products WHERE active=1 AND (?='' OR category=?) AND instr(lower(name||' '||description),lower(?))>0 ORDER BY id",[$category,$category,$search])->fetchAll();
+$products = query("SELECT * FROM products WHERE active=1 AND (?='' OR category=?) AND instr(lower(name||' '||description),lower(?))>0 ORDER BY CASE WHEN photo IN (7,8) THEN 0 ELSE 1 END,id",[$category,$category,$search])->fetchAll();
 ?>
 <section class="wrap">
 <div class="line"><h2><?= $page==='home'?'The collection':($category?:'Shop all') ?></h2>
@@ -57,7 +69,7 @@ $products = query("SELECT * FROM products WHERE active=1 AND (?='' OR category=?
 <div class="grid">
 <?php foreach ($products as $p): ?>
 <a href="?p=product&amp;id=<?= $p['id'] ?>" title="View <?= e($p['name']) ?> and select a size">
-<img loading="lazy" src="collection/<?= $p['photo'] ?>.png" alt="<?= e($p['name']) ?>">
+<img loading="lazy" src="<?= photoPath($p['photo']) ?>" alt="<?= e($p['name']) ?>">
 <div class="line"><h3><?= e($p['name']) ?></h3><?= money($p['price']) ?></div>
 </a>
 <?php endforeach ?>
@@ -68,7 +80,7 @@ $products = query("SELECT * FROM products WHERE active=1 AND (?='' OR category=?
 <section class="wrap split">
 <div>
 <?php $dress = (int)$p['photo']===0; $second = $dress && ($_GET['look']??'')==='2'; ?>
-<img src="collection/<?= $second?6:(int)$p['photo'] ?>.png" alt="<?= e($p['name']) ?><?= $second?' styled with a shirt and tie':'' ?>">
+<img src="<?= photoPath($second?6:(int)$p['photo']) ?>" alt="<?= e($p['name']) ?><?= $second?' styled with a shirt and tie':'' ?>">
 <?php if ($dress): ?><nav class="looks" aria-label="Product photos">
 <?php foreach ([1=>'View dress on its own',2=>'View dress with shirt and tie'] as $look=>$title): ?>
 <a href="?p=product&amp;id=<?= (int)$id ?>&amp;look=<?= $look ?>" title="<?= $title ?>" aria-label="<?= $title ?>" aria-current="<?= ($look===2)===$second?'true':'false' ?>"><img src="collection/<?= $look===2?6:0 ?>.png" alt=""></a>
@@ -88,6 +100,7 @@ $available=$available||$stock; ?>
 <?php if ($available): input('Quantity','quantity','number',1,'min="1" max="10"'); button('Add to bag','Add this size and review your bag'); else: ?>Sold out<?php endif ?>
 </form><p class="fine">Check the size and quantity before adding to your bag.</p>
 </div></section>
+<?php elseif (in_array($page,['security','claim','audit','factor','recover'],true)): require __DIR__.'/account.php'; ?>
 <?php elseif ($page==='login'||$page==='register'): $new=$page==='register'; ?>
 <section class="narrow">
 <small><strong>Dzine Dzakuma Ltd</strong></small><h2><?= $new?'Create account':'Sign in' ?></h2>
@@ -101,6 +114,7 @@ if ($new): ?>
 button($new?'Create account':'Sign in',$new?'Save your details and return to sign in':'Open your bag or account'); ?>
 </form>
 <p><a class="under" href="?p=<?= $new?'login':'register' ?>"><?= $new?'Already registered? Sign in':'New here? Create an account' ?></a></p>
+<?php if (!$new): ?><p><a class="under" href="?p=recover">Reset with Authenticator</a></p><?php endif ?>
 <p class="fine">Use a unique password. <a class="under" href="?p=story">Privacy</a></p>
 </section>
 <?php elseif ($page==='bag'||$page==='checkout'): ?>
@@ -108,7 +122,7 @@ button($new?'Create account':'Sign in',$new?'Save your details and return to sig
 <?php if (!$bag): ?><p>Your bag is empty.</p><a class="btn" href="?p=shop" title="Find pieces to add">Browse collection</a>
 <?php else: ?><div class="split"><div>
 <?php foreach($bag as $item): $args=['id'=>$item['id'],'size'=>$item['size']]; ?>
-<article class="item"><img src="collection/<?= $item['photo'] ?>.png" alt="">
+<article class="item"><img src="<?= photoPath($item['photo']) ?>" alt="">
 <div><h3><?= e($item['name']) ?></h3><?= (int)$item['photo']===5?'One size':$item['size'] ?> &nbsp; × <?= $item['qty'] ?> &nbsp; · &nbsp; <?= money($item['subtotal']) ?>
 <?php if ($page==='bag'): ?>
 <div class="inline"><?php form('update',$args); input('Qty','quantity','number',$item['qty'],'min="1" max="10"'); button('Update','Recalculate your bag with this quantity','link'); ?></form>
@@ -121,11 +135,11 @@ button($new?'Create account':'Sign in',$new?'Save your details and return to sig
 <?php form('clear'); button('Clear bag','Remove every item from your shopping bag','link'); ?></form>
 <?php else:
 form('checkout',['total'=>$total]);
-input('Ghana mobile number','phone','tel','','placeholder="0241234567" pattern="(0|\+233)[235][0-9]{8}"');
+input('Delivery phone number','phone','tel','','placeholder="0241234567" pattern="(0|\+233)[235][0-9]{8}"');
 input('Street, area and town in Accra','address','text','','minlength="8" maxlength="220"');
 selectBox('Payment method','channel',['mobile_money'=>'Mobile money','card'=>'Debit or credit card']); ?>
 <?php if ($open): ?>
-<p class="fine">Paystack will charge <?= money($total) ?> if you approve payment. Stock is held for 30 minutes.</p>
+<p class="fine">Enter your MoMo number or card details on Paystack. Paystack will charge <?= money($total) ?> if you approve payment. Stock is held for 30 minutes.</p>
 <?php button('Continue to Paystack','Open Paystack to complete your selected payment'); ?>
 <?php else: ?><p role="alert" class="fine">Paystack is unavailable. No order has been placed.</p><?php endif ?>
 </form>
@@ -133,6 +147,7 @@ selectBox('Payment method','channel',['mobile_money'=>'Mobile money','card'=>'De
 <?php elseif ($page==='studio'||$page==='orders'): $staff=$page==='studio'; ?>
 <section class="wrap"><div class="line"><h2><?= $staff?'Store studio':'My orders' ?></h2>
 <?php form('logout');button('Sign out','End your session and empty the bag','link'); ?></form></div>
+<p><a class="under" href="?p=security">Account security</a><?php if ($staff): ?> · <a class="under" href="?p=audit">Activity log</a><?php endif ?></p>
 <?php if ($staff): ?>
 <a href="?p=edit" class="btn" title="Create a new clothing listing">Add product</a>
 <?php foreach(query('SELECT * FROM products') as $p): ?>
@@ -161,12 +176,20 @@ if (!$orders): ?><p>No orders yet. <a href="?p=shop" class="under">Explore the c
 $p=row('SELECT * FROM products WHERE id=?',[$id])?:[];
 ?>
 <section class="narrow"><a class="under" href="?p=studio">← Studio</a><h2><?= $id?'Edit piece':'New piece' ?></h2>
+<details><summary title="Add a photo before filling out product details">Upload a product photo</summary>
+<p class="fine">Upload first. This reloads the editor and selects your new photo.</p>
+<?php form('upload',['id'=>$id]);input('Photo label','label','text','','maxlength="65"');
+input('JPG, PNG or WebP · up to 5 MB','picture','file','','accept="image/jpeg,image/png,image/webp"');
+button('Upload photo','Check and convert your photo, then reload the editor'); ?></form></details>
+<?php $selected=filter_var($_GET['photo']??($p['photo']??0),FILTER_VALIDATE_INT);
+if (!isset(photoOptions()[$selected])) $selected=0; ?>
+<img class="preview" src="<?= photoPath($selected) ?>" alt="Selected product photo">
 <?php form('save',['id'=>$id]);
 input('Product name','name','text',$p['name']??'','maxlength="75"');
 input('Description','description','text',$p['description']??'','maxlength="450" minlength="8"');
 input('Price (GHS)','price','number',isset($p['price'])?$p['price']/100:'','min="0.01" step="0.01"');
 selectBox('Category','category',['Women'=>'Women','Men'=>'Men'],$p['category']??'');
-selectBox('Photo','photo',PHOTOS,$p['photo']??0);
+selectBox('Photo','photo',photoOptions(),$selected);
 selectBox('Visibility','active',[1=>'Published',0=>'Hidden'],$p['active']??1);
 foreach(SIZES as $size){
     $stock=row('SELECT stock FROM sizes WHERE product=? AND size=?',[$id,$size])['stock']??0;

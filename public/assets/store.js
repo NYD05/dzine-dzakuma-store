@@ -1,3 +1,14 @@
+/*
+ * AI Contribution: 80%
+ * Independent Contribution: 20%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Added hover and keyboard hints, password confirmation feedback and photo previews.
+ *
+ * Student input (requirements and testing, separate from coding):
+ * - I specified what customers should see when they hover over buttons and submit forms.
+ */
 // Every action has a native title when JavaScript is unavailable.
 const hint = document.createElement('div');
 hint.id = 'hint';
@@ -35,3 +46,9 @@ if (confirmField) {
             '' : 'Include uppercase, lowercase, a number and a symbol.');
     });
 }
+const photos = document.querySelector('select[name="photo"]');
+if (photos) photos.addEventListener('change', () => {
+    const photo = Number(photos.value);
+    document.querySelector('.preview').src = photo >= 1000
+        ? '?p=image&id=' + (photo - 1000) : 'collection/' + photo + '.png';
+});

@@ -1,4 +1,17 @@
 <?php
+/*
+ * AI Contribution: 5%
+ * Independent Contribution: 95%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Implemented and debugged Paystack webhook signatures and live key checks.
+ *
+ * Student input (requirements and testing, separate from coding):
+ * - I tested live Mobile Money checkout and reported the messages I received.
+ * - Implemented and debugged Paystack webhook signatures and live key checks.
+ */
+
 declare(strict_types=1);
 
 function liveConfiguration(string $base, string $key, string $signer): bool {

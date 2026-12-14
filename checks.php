@@ -1,8 +1,21 @@
 <?php
+/*
+ * AI Contribution: 5%
+ * Independent Contribution: 95%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Wrote tests for payment verification
+ *
+ * Student input (requirements and testing, separate from coding):
+ * - I identified checkout and login issues to check during testing.
+ * - Wrote test for stock handling and Authenticator sign-in.
+ */
+
 if (PHP_SAPI!=='cli') exit;
 $dir = sys_get_temp_dir().'/dzine-'.bin2hex(random_bytes(6));
 mkdir($dir,0700);
-foreach (['app.php','payments.php','config.php'] as $file) copy(__DIR__.'/'.$file,$dir.'/'.$file);
+foreach (['app.php','payments.php','config.php','security.php'] as $file) copy(__DIR__.'/'.$file,$dir.'/'.$file);
 register_shutdown_function(function() use($dir){
     foreach (glob($dir.'/*') as $file) unlink($file);
     rmdir($dir);
@@ -53,3 +66,26 @@ foreach(['mobile_money','card'] as $channel){
     settle($ref,$data);
     expect(row("SELECT status FROM orders WHERE ref=?",[$ref])['status']==='Review',"$channel late payment flagged");
 }
+expect(otp('12345678901234567890',1)==='287082','RFC 6238 six-digit suffix');
+$seed=random_bytes(20);
+$a=accountBy('id',1);
+$code=otp($seed,intdiv(time(),30));
+expect(consumeCode($a,$code,$seed),'enrol authenticator');
+$a=accountBy('id',1);
+expect(unsealFactor($a)===$seed && !consumeCode($a,$code),'encrypted key and replay prevention');
+expect(lockSeconds(5,5)===60 && lockSeconds(40,20)===300 && lockSeconds(15,5)===900,'progressive lockouts');
+expect(count(photoOptions())===8 && !isset(photoOptions()[6]),'eight products and separate alternate look');
+for ($i=0;$i<10;$i++) {
+    guardRegistration();
+    query("INSERT INTO credentials_log VALUES('registration','cli',?,0)",[time()]);
+}
+$limited=false;
+try {guardRegistration();} catch(DomainException $e) {$limited=true;}
+expect($limited,'registration limit');
+$one=hash('sha256','first');
+$two=hash('sha256','second');
+putenv('DZINE_INVITE=a@example.org|'.(time()+60).'|'.$one.';b@example.org|'.(time()+60).'|'.$two.';c@example.org|1|'.$one);
+expect(grantValid('a@example.org',$one) && grantValid('b@example.org',$two) && !grantValid('b@example.org',$one)
+    && !grantValid('c@example.org',$one) && !grantValid('','x'),'separate administrator invitations');
+putenv('DZINE_INVITE=a@example.org|'.(time()+60).'|'.$one);
+expect(grantValid('a@example.org',$one),'single invitation still accepted');

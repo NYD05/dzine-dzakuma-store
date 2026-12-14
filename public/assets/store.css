@@ -1,3 +1,14 @@
+/*
+ * AI Contribution: 65%
+ * Independent Contribution: 35%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Adapted the catalogue, bag and navigation for mobile and desktop layouts.
+ *
+ * Independently developed:
+ * - I adapted the basic page layout from my lab work and chose the store colours.
+ */
 :root{--green:#073d32;--gold:#eac67d;--ink:#39231a;--cream:#fcf8ef;--rule:#d7cebd}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--cream);font:15px/1.55 Arial,sans-serif}

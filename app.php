@@ -1,9 +1,22 @@
 <?php
+/*
+ * AI Contribution: 35%
+ * Independent Contribution: 65%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Debugged stock reservations.
+ *
+ * Independently developed:
+ * - I adapted database and product handling from my earlier labs.
+ * - Implemented catalogue updates, cart totals and Paystack order processing.
+ */
+
 declare(strict_types=1);
 
 const SIZES = ['S','M','L','XL'];
 const STEPS = ['Paid'=>'Packing','Packing'=>'Dispatched','Dispatched'=>'Delivered'];
-const PHOTOS = ['Mosaic Blazer Dress', 'Orbit Shirt', 'Lagoon Trouser Suit', 'Scarlet Blazer', 'Sunset Trouser Suit', 'Azure Scarf'];
+const PHOTOS = ['Mosaic Blazer Dress', 'Orbit Shirt', 'Lagoon Trouser Suit', 'Scarlet Blazer', 'Sunset Trouser Suit', 'Azure Scarf', 7=>'Midnight Panel Tee', 8=>'Citrus Leaf Shirt'];
 require __DIR__.'/config.php';
 umask(0077);
 $db = new PDO('sqlite:'.(getenv('DZINE_DATA_DIR') ?: __DIR__).'/merchant.sqlite', null, null, [
@@ -222,3 +235,24 @@ function checkout($user){
         go('checkout','Paystack could not open. Your bag is saved. Please try again.');
     }
 }
+
+
+// One-time migration. Never replenish sold sizes on a restart.
+if (!row("SELECT name FROM sqlite_master WHERE name='menswear_v3'")) {
+    atomic(function() use ($db) {
+        if (row("SELECT name FROM sqlite_master WHERE name='menswear_v3'")) return;
+        $db->exec('CREATE TABLE menswear_v3(product INTEGER PRIMARY KEY)');
+        $pieces = [
+            7 => [32000,'A navy short-sleeved tee with a split neckline and a geometric chest panel in sand, blue and bronze.'],
+            8 => [39000,'A short-sleeved button-up shirt with a pointed collar and a lime and plum leaf print. Shirt only.']
+        ];
+        foreach ($pieces as $photo=>[$price,$description]) {
+            $live = (int)(bool)getenv('RAILWAY_SERVICE_ID');
+            query('INSERT INTO products VALUES(NULL,?,?,?,?,?,?)',[PHOTOS[$photo],$description,$price,'Men',$photo,$live]);
+            $product = $db->lastInsertId();
+            query('INSERT INTO menswear_v3 VALUES(?)',[$product]);
+            foreach (SIZES as $size) query('INSERT INTO sizes VALUES(?,?,?)',[$product,$size,5*$live]);
+        }
+    });
+}
+require_once __DIR__.'/security.php';

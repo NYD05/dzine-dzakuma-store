@@ -1,4 +1,15 @@
 <?php
+/*
+ * AI Contribution: 15%
+ * Independent Contribution: 85%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Diagnosed HTTPS detection
+ * Student input (requirements and testing, separate from coding):
+ * - I set up the merchant account and supplied the live configuration on Railway.
+ */
+
 declare(strict_types=1);
 require_once __DIR__.'/payments.php';
 $base = rtrim(getenv('DZINE_URL') ?: '', '/');

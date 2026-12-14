@@ -1,4 +1,17 @@
 <?php
+/*
+ * AI Contribution: 5%
+ * Independent Contribution: 95%
+ * Estimates for this file. See README.md for the basis.
+ *
+ * AI-assisted sections:
+ * - Wrote checks for webhook rejection.
+ *
+ * Student input (requirements and testing, separate from coding):
+ * - I reported checkout errors during deployment.
+ * - Wrote checks for HTTPS and Paystack connectivity.
+ */
+
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit;
 require __DIR__.'/config.php';
